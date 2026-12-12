@@ -1,0 +1,5 @@
+{"key":"sku:A","value":10,"event_time":100}
+{"key":"sku:A","value":5,"event_time":400}
+{"key":"sku:B","value":3,"event_time":500}
+{"key":"sku:A","value":7,"event_time":1500}
+{"key":"sku:B","value":2,"event_time":1600}

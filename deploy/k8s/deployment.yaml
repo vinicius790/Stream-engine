@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stream-engine
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: stream-engine }
+  template:
+    metadata:
+      labels: { app: stream-engine }
+    spec:
+      serviceAccountName: stream-engine
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: stream-engine
+          image: stream-engine:15.0.0
+          args: ["serve", "--bind", "0.0.0.0:8080", "--token-env", "STREAM_ENGINE_TOKEN"]
+          env:
+            - name: STREAM_ENGINE_TOKEN
+              valueFrom:
+                secretKeyRef: { name: stream-engine-token, key: token }
+          ports: [{ containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 1Gi }

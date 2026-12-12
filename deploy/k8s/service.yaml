@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stream-engine
+spec:
+  selector: { app: stream-engine }
+  ports: [{ port: 8080, targetPort: 8080 }]

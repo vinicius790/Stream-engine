@@ -1,0 +1,90 @@
+{
+  "cut": "2026-10-28 Lead reopen stream-engine expansion — revised 2026-10-28 deepen",
+  "fixtures": [
+    {
+      "id": "FX-CLI-RESTORE-NODIR",
+      "kind": "test",
+      "command": "cargo test --locked --test config_cli cli_restore_checkpoint_requires_dir",
+      "expected_outcome": "AC-CLI-RESTORE-E2E: 1 passed, 0 filtered-to-zero; flag without dir exits non-zero"
+    },
+    {
+      "id": "FX-CLI-RESTORE-E2E",
+      "kind": "test",
+      "command": "cargo test --locked --test config_cli cli_restore_checkpoint_e2e",
+      "expected_outcome": "AC-CLI-RESTORE-E2E: 1 passed; restored run output equals uninterrupted baseline"
+    },
+    {
+      "id": "FX-CKPT-SLIDE-SESS",
+      "kind": "test",
+      "command": "cargo test --locked --test checkpoint_windows sliding_split_restore_equals_uninterrupted",
+      "expected_outcome": "AC-CKPT-SLIDE-SESS: sliding 1 passed; session filter >=2 passed; restore == uninterrupted; 0 matched = FAIL",
+      "sibling_command": "cargo test --locked --test checkpoint_windows session_"
+    },
+    {
+      "id": "FX-EX-SLIDING",
+      "kind": "example",
+      "command": "cargo run --locked --example sliding_window",
+      "expected_outcome": "AC-PIPE-SLIDE-SESS: exit 0 with sliding window output via Pipeline"
+    },
+    {
+      "id": "FX-PATH-VECTORS",
+      "kind": "path",
+      "path": "tools/verify_vectors.py",
+      "expected_outcome": "AC-BASE-VECTORS: file exists and python3 run exits 0"
+    },
+    {
+      "id": "FX-2PC-ADAPTER",
+      "kind": "test",
+      "command": "cargo test --locked --test two_phase_pipeline",
+      "expected_outcome": "AC-SINK-2PC: >=2 passed (commit only after checkpoint complete; crash-before-complete recover)"
+    },
+    {
+      "id": "FX-2PC-EXACTLY-ONCE",
+      "kind": "test",
+      "command": "cargo test --locked --test checkpoint_windows two_phase_",
+      "expected_outcome": "AC-SINK-2PC: >=3 passed; nothing visible pre-commit; exactly-once after crash; out-of-order rejected"
+    },
+    {
+      "id": "FX-EX-2PC",
+      "kind": "example",
+      "command": "cargo run --locked --example two_phase_sink",
+      "expected_outcome": "AC-SINK-2PC: exit 0"
+    },
+    {
+      "id": "FX-PF-TIMERS",
+      "kind": "test",
+      "command": "cargo test --locked --lib operator::process",
+      "expected_outcome": "AC-PF-TIMERS: >=5 passed (event/processing timers, delete, cascade, dedup); 0 matched = FAIL"
+    },
+    {
+      "id": "FX-EX-KEYED-PROCESS",
+      "kind": "example",
+      "command": "cargo run --locked --example keyed_process",
+      "expected_outcome": "AC-PF-TIMERS: exit 0 with timer-fired output"
+    },
+    {
+      "id": "FX-DURABLE",
+      "kind": "test",
+      "command": "cargo test --locked durable",
+      "expected_outcome": "AC-STATE-FILE: >=2 passed (reopen/compaction; torn tail truncated, mid corruption errors)"
+    },
+    {
+      "id": "FX-COUNT-WINDOW",
+      "kind": "test",
+      "command": "cargo test --locked --lib count_window",
+      "expected_outcome": "AC-COUNT-WINDOW: >=3 passed"
+    },
+    {
+      "id": "FX-ASYNC-IO",
+      "kind": "test",
+      "command": "cargo test --locked --lib async_io",
+      "expected_outcome": "AC-ASYNC-IO: >=3 passed"
+    },
+    {
+      "id": "FX-PIPE-SESSION",
+      "kind": "test",
+      "command": "cargo test --locked --test windows_pipeline pipeline_session",
+      "expected_outcome": "AC-PIPE-SLIDE-SESS: >=1 passed"
+    }
+  ]
+}

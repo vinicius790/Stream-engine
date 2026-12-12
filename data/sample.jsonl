@@ -1,0 +1,5 @@
+{"key":"u1","value":"login","event_time":1000}
+{"key":"u2","value":"login","event_time":1200}
+{"key":"u1","value":"shot","event_time":1500}
+{"key":"u1","value":"shot","event_time":6200}
+{"key":"u2","value":"logout","event_time":7000}

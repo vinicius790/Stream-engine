@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  check-linux:
+    name: Linux (stable)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --lib --no-default-features --locked
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --all-targets --locked
+      - run: cargo test --doc --locked
+      - env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --no-deps --locked
+      - run: cargo bench --no-run --locked
+      - run: python3 tools/verify_vectors.py
+      - run: python3 tools/verify_ac.py
+      - run: python3 -m pip install --quiet --break-system-packages pyyaml || echo 'pyyaml indisponível; checagem YAML pulada'
+      - run: python3 tools/verify_deploy.py
+      - run: python3 tools/verify_structure.py
+      - run: python3 tools/verify_contracts.py
+      - run: python3 tools/gen_types.py --check
+      - run: python3 tools/verify_data.py
+      - run: python3 tools/verify_docs_links.py
+      - run: python3 tools/verify_cli_docs.py
+      - run: cd tools && python3 -m unittest test_ndjson_dlq test_ndjson_profile test_ndjson_replay test_ndjson_cardinality test_gen_types -v
+      - run: cd bindings/python && python3 -m unittest test_sdk test_sdk_errors -v
+      - run: cd bindings/typescript && npx --yes -p typescript@6 tsc -p tsconfig.json && node --test test/client.test.mjs
+      - run: cargo build --release --locked --lib
+      - run: cargo check --locked --features kafka
+      - run: cd bindings/go && go vet ./...
+      - run: bash scripts/chaos_drill.sh
+      - run: bash scripts/smoke.sh
+
+  msrv-linux:
+    name: Linux (MSRV Rust 1.85)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --lib --no-default-features --locked
+      - run: cargo test --all-targets --locked
+
+  check-windows:
+    name: Windows (stable)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --lib --no-default-features --locked
+      - run: cargo test --all-targets --locked
+      - run: python tools/verify_vectors.py

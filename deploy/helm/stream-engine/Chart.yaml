@@ -1,0 +1,4 @@
+apiVersion: v2
+name: stream-engine
+version: 15.0.0
+appVersion: "15.0.0"

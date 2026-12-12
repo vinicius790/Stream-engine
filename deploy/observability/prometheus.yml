@@ -1,0 +1,21 @@
+# Para Kubernetes, troque o alvo pelo endereço do Service (ex.: stream-engine:8080).
+global:
+  scrape_interval: 15s
+rule_files:
+  - alerts.yml
+scrape_configs:
+  - job_name: stream-engine
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/token
+    static_configs:
+      - targets: ["stream-engine:8080"]
+  # Métricas do motor (records_in, checkpoints, sink...): processo `stream-engine platform`.
+  - job_name: stream-engine-pipeline
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/token
+    static_configs:
+      - targets: ["stream-engine-pipeline:9090"]

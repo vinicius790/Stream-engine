@@ -1,0 +1,12 @@
+target/
+.git/
+*.zip
+*.rar
+# Artefatos locais que não entram na imagem
+**/__pycache__/
+*.pyc
+bindings/typescript/node_modules/
+bindings/typescript/dist/
+data/offsets/
+tools/
+bindings/python/

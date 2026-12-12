@@ -1,0 +1,41 @@
+services:
+  stream-engine:
+    build: { context: ., dockerfile: Dockerfile }
+    expose: ["8080"]
+    environment:
+      STREAM_ENGINE_TOKEN: ${STREAM_ENGINE_TOKEN:?defina STREAM_ENGINE_TOKEN}
+    restart: unless-stopped
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ${STREAM_ENGINE_TOKEN_FILE:?arquivo com o mesmo token}:/etc/prometheus/token:ro
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?defina GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - ./deploy/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/observability/grafana-dashboard.json:/var/lib/grafana/dashboards/stream-engine.json:ro
+    restart: unless-stopped
+  stream-engine-pipeline:
+    profiles: ["pipeline"]
+    build: { context: ., dockerfile: Dockerfile }
+    command: ["platform", "--input", "/data/input.jsonl", "--offsets", "/data/offsets.json", "--print", "--control-addr", "0.0.0.0:9090", "--token-env", "STREAM_ENGINE_TOKEN", "--linger-secs", "3600"]
+    environment:
+      STREAM_ENGINE_TOKEN: ${STREAM_ENGINE_TOKEN:?defina STREAM_ENGINE_TOKEN}
+    volumes:
+      - ${PIPELINE_DATA_DIR:?diretório com input.jsonl}:/data
+    ports: ["127.0.0.1:9090:9090"]
+  tls:
+    image: nginx:1.27-alpine
+    ports: ["127.0.0.1:8443:8443"]
+    volumes:
+      - ./deploy/tls/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${TLS_CERT_DIR:?defina TLS_CERT_DIR com tls.crt e tls.key}:/etc/nginx/certs:ro
+    depends_on: [stream-engine]
+    restart: unless-stopped

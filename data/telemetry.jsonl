@@ -1,0 +1,7 @@
+{"key":"player:42","value":1,"event_time":1000}
+{"key":"player:7","value":1,"event_time":1100}
+{"key":"player:42","value":1,"event_time":1200}
+{"key":"player:42","value":1,"event_time":2500}
+{"key":"player:7","value":1,"event_time":2600}
+{"key":"player:99","value":1,"event_time":2700}
+{"key":"player:42","value":1,"event_time":3100}

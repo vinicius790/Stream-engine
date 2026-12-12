@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: stream-engine
+    folder: stream-engine
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

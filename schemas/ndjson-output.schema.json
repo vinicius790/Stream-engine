@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Resultado de janela (uma linha NDJSON emitida)",
+  "type": "object",
+  "required": [
+    "key",
+    "window_start",
+    "window_end",
+    "aggregate"
+  ],
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "window_start": {
+      "type": "integer"
+    },
+    "window_end": {
+      "type": "integer"
+    },
+    "aggregate": {
+      "type": "number"
+    },
+    "max_offset": {
+      "type": "object",
+      "required": [
+        "partition",
+        "offset"
+      ],
+      "properties": {
+        "partition": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

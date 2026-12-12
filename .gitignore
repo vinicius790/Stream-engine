@@ -1,0 +1,24 @@
+# Build artifacts
+/target/
+/dist/
+**/*.rs.bk
+*.pdb
+
+# Temporary runtime & lock artifacts
+/data/offsets/
+*.tmp
+*.wal
+*.wal.lock
+.stream-engine-2pc.lock
+lsm.lock
+
+# Python / OS / IDE
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+.idea/
+
+# Artefatos de build dos bindings
+bindings/typescript/dist/
+bindings/typescript/node_modules/

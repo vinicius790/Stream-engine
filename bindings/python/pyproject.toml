@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stream-engine-sdk"
+version = "15.0.0"
+description = "SDK Python do Stream Engine: motor nativo via C ABI (ctypes) e cliente REST do plano de controle."
+requires-python = ">=3.8"
+dependencies = []
+license = { text = "MIT" }
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+
+[tool.setuptools]
+py-modules = ["stream_engine_sdk", "stream_engine_types"]

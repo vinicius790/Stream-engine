@@ -1,0 +1,45 @@
+groups:
+  - name: stream-engine
+    rules:
+      - alert: StreamEngineDown
+        expr: up{job="stream-engine"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "stream-engine indisponível"
+          description: "O alvo {{ $labels.instance }} não responde ao scrape de /metrics há 2 minutos."
+      - alert: StreamEngineLateEventsDropped
+        expr: sum(increase(stream_engine_late_dropped_total[10m])) > 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Eventos atrasados sendo descartados"
+          description: "Eventos chegaram após a purga da janela e foram descartados. Revise allowed_lateness."
+      - alert: StreamEngineRestConnectionsRejected
+        expr: sum(increase(stream_engine_rest_connections_rejected_total[5m])) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Conexões REST recusadas por limite"
+          description: "O servidor REST está respondendo 503 por max_connections."
+      - alert: StreamEngineRestSeriesDropped
+        expr: sum(increase(stream_engine_rest_series_dropped_total[5m])) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Séries de métricas descartadas"
+          description: "Há séries sendo descartadas pelo limite de cardinalidade."
+      - alert: StreamEngineCheckpointsStalled
+        expr: sum(increase(stream_engine_records_in_total[15m])) > 0 and sum(increase(stream_engine_checkpoints_completed_total[15m])) == 0
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "Checkpoints não concluem com dados fluindo"
+          description: "Há registros de entrada, mas nenhum checkpoint concluído em 15 minutos."
+      - alert: StreamEngineSinkStalled
+        expr: sum(increase(stream_engine_records_in_total[15m])) > 0 and sum(increase(stream_engine_sink_writes_total[15m])) == 0
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "Sink sem escritas com dados fluindo"
+          description: "Há registros de entrada, mas nenhuma escrita no sink em 15 minutos."

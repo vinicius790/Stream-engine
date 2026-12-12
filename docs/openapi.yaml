@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: Stream Engine — API de controle
+  version: 15.0.0
+  description: |
+    Duas superfícies, conforme o comando que sobe o servidor:
+    - `stream-engine serve`: `/health`, `/metrics` (métricas HTTP), `/jobs`, `/jobs/{id}`, `/jobs/{id}/cancel`.
+    - `stream-engine platform`: `/health`, `/metrics` (inclui métricas do motor) e `/state/{key}`.
+
+    `/health` é público. As demais rotas exigem `Authorization: Bearer <token>` quando o token está configurado
+    (obrigatório para escutar fora do loopback). O servidor não tem TLS: publique atrás de um gateway HTTPS.
+servers:
+  - url: http://127.0.0.1:8080
+security:
+  - bearer: []
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico do job.
+      schema:
+        type: integer
+        minimum: 0
+    StateKey:
+      name: key
+      in: path
+      required: true
+      description: Chave do estado (URL-encoded).
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, example: ok }
+    StateValue:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value:
+          type: string
+          description: Agregado da chave na última janela emitida.
+    Job:
+      type: object
+      description: Job do registro (campos de `Job::to_json`).
+      required: [id, name, kind, labels, state]
+      properties:
+        id: { type: integer, minimum: 0 }
+        name: { type: string }
+        kind: { type: string }
+        labels:
+          type: object
+          additionalProperties: { type: string }
+        state:
+          type: string
+          enum: [queued, running, succeeded, failed, cancelled]
+    JobCreate:
+      type: object
+      required: [name, kind]
+      properties:
+        name: { type: string }
+        kind: { type: string }
+        labels:
+          type: object
+          additionalProperties: { type: string }
+  responses:
+    BadRequest:
+      description: Requisição inválida.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Token ausente ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Recurso inexistente.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+paths:
+  /health:
+    get:
+      summary: Liveness e readiness (público)
+      security: []
+      responses:
+        '200':
+          description: Servidor ativo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /metrics:
+    get:
+      summary: Métricas no formato texto do Prometheus
+      responses:
+        '200':
+          description: Métricas. Em `serve` são as métricas HTTP; em `platform`, também as do motor.
+          content:
+            text/plain:
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /jobs:
+    get:
+      summary: Lista jobs (serve)
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Filtra por estado. Valor desconhecido resulta em 400.
+          schema: { type: string }
+        - name: limit
+          in: query
+          required: false
+          description: Número máximo de resultados. Valor inválido resulta em 400.
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Lista de jobs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Job' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Cria um job (serve)
+      description: Jobs com kind `ndjson` são executados quando o serve tem `--data-dir`; sem ele ficam em `queued`. Labels `input` (obrigatório), `output`, `window_ms` e `agg`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JobCreate' }
+      responses:
+        '201':
+          description: Job criado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /jobs/{id}:
+    get:
+      summary: Consulta um job (serve)
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job encontrado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /jobs/{id}/cancel:
+    post:
+      summary: Cancela um job (serve)
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job cancelado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /state/{key}:
+    get:
+      summary: Valor agregado da chave (platform)
+      parameters:
+        - $ref: '#/components/parameters/StateKey'
+      responses:
+        '200':
+          description: Valor da chave.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StateValue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }

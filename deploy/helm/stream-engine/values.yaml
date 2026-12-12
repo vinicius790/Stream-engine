@@ -1,0 +1,44 @@
+replicaCount: 2
+image: { repository: stream-engine, tag: '15.0.0' }
+service: { port: 8080 }
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 16
+  targetCPUUtilizationPercentage: 70
+resources:
+  requests: { cpu: 500m, memory: 512Mi }
+  limits: { memory: 1Gi }
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+# Só pods com este rótulo (ex.: Prometheus, gateway, clientes internos) alcançam as portas 8080 e 9090.
+networkPolicy:
+  enabled: true
+  allowedFrom:
+    - podSelector:
+        matchLabels:
+          stream-engine.io/access: "true"
+# Secret com a chave `token` (mín. 16 caracteres), criado fora do chart.
+auth:
+  existingSecret: stream-engine-token
+# Pipeline (`stream-engine platform`) como Deployment: expõe as métricas do motor (alertas de
+# checkpoint, sink e atrasos) e processa o arquivo NDJSON em `input` (dentro do volume /data).
+pipeline:
+  enabled: false
+  input: /data/input.jsonl
+  # follow: lê o arquivo enquanto ele cresce (ingestão contínua).
+  follow: true
+  windowMs: 1000
+  agg: sum
+  lingerSecs: 315360000
+  persistence:
+    size: 1Gi
+    storageClass: ""
+# Ingress com TLS (o certificado vem do Secret `tlsSecretName`, gerido pelo cert-manager ou pelo time de plataforma).
+ingress:
+  enabled: false
+  className: nginx
+  host: stream-engine.example.com
+  tlsSecretName: stream-engine-tls
+  annotations: {}

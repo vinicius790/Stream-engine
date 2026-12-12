@@ -1,0 +1,17 @@
+{{- if .Values.pipeline.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-{{ .Chart.Name }}-data
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}-pipeline
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  {{- if .Values.pipeline.persistence.storageClass }}
+  storageClassName: {{ .Values.pipeline.persistence.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.pipeline.persistence.size }}
+{{- end }}

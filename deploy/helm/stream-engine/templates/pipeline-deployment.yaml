@@ -1,0 +1,82 @@
+{{- if .Values.pipeline.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-{{ .Chart.Name }}-pipeline
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}-pipeline
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  # Recreate: o volume é ReadWriteOnce e só um escritor pode manter os offsets.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}-pipeline
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Chart.Name }}-pipeline
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-{{ .Chart.Name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: pipeline
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          args:
+            - platform
+            - --input
+            - "{{ .Values.pipeline.input }}"
+            - --offsets
+            - /data/offsets.json
+            - --output
+            - /data/windows.jsonl
+            - --window-ms
+            - "{{ .Values.pipeline.windowMs }}"
+            - --agg
+            - "{{ .Values.pipeline.agg }}"
+            - --control-addr
+            - 0.0.0.0:9090
+            - --token-env
+            - STREAM_ENGINE_TOKEN
+            - --linger-secs
+            - "{{ .Values.pipeline.lingerSecs }}"
+            {{- if .Values.pipeline.follow }}
+            - --follow
+            - --poll-ms
+            - "200"
+            {{- end }}
+          env:
+            - name: STREAM_ENGINE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.existingSecret }}
+                  key: token
+          ports:
+            - containerPort: 9090
+          readinessProbe:
+            httpGet: { path: /health, port: 9090 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 9090 }
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-{{ .Chart.Name }}-data
+{{- end }}
